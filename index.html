@@ -106,6 +106,10 @@
     cursor: grabbing;
   }
 
+  .rotary-ring.result-ready {
+    cursor: pointer;
+  }
+
   /* Translucent Track Ring */
   .track-groove {
     position: absolute;
@@ -404,6 +408,7 @@
     clearTimeout(autoSwitchTimer);
     clearTimeout(absorbTimer);
     step = newStep;
+    rotaryRing.classList.toggle("result-ready", step === 4);
 
     if (step === 1) {
       knobOrbit.classList.remove("hidden");
@@ -448,7 +453,11 @@
 
       coreTag.textContent = "TORQUE";
       coreMain.textContent = `${torqueVal} Nm`;
-      coreSub.textContent = `${diaVal}x${lenVal} • Grade ${gradeVal}`;
+      coreSub.textContent = `${diaVal}x${lenVal} • Tap to reset`;
+
+      if (navigator.clipboard && navigator.clipboard.writeText) {
+        navigator.clipboard.writeText(`${torqueVal} Nm (${diaVal}x${lenVal}, Grade ${gradeVal})`).catch(() => {});
+      }
 
       triggerVibration([35, 45, 55]);
 
@@ -530,7 +539,11 @@
   rotaryRing.addEventListener("pointerdown", (e) => {
     if (e.target.closest("#innerCore")) return;
     clearTimeout(autoSwitchTimer);
-    if (step === 4) return;
+    if (step === 4) {
+      triggerVibration(15);
+      resetCalculatorOnTap();
+      return;
+    }
 
     isDragging = true;
     hasMoved = false;
