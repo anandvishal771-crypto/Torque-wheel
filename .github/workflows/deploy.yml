@@ -29,12 +29,13 @@ jobs:
           mkdir -p www
           cp index.html icon.png www/
 
-      - name: Initialize Capacitor and build APK
+      - name: Initialize Capacitor, generate app icon, and build APK
         run: |
           npm init -y
-          npm install @capacitor/core @capacitor/cli @capacitor/android
+          npm install @capacitor/core @capacitor/cli @capacitor/android @capacitor/assets
           npx cap init "Rotary Torque Calculator" "com.anandvishal771.torquewheel" --web-dir www
           npx cap add android
+          npx capacitor-assets generate --iconBackgroundColor '#0d111a' --iconBackgroundColorDark '#0d111a' --android
           npx cap copy android
           cat << 'EOF' >> android/app/build.gradle
 
