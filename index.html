@@ -22,11 +22,9 @@
     color: #ffffff;
     min-height: 100vh;
     display: flex;
-    flex-direction: column;
     align-items: center;
     justify-content: center;
     overflow: hidden;
-    gap: 18px;
   }
 
   /* Main Dial Container */
@@ -211,32 +209,6 @@
     background: #ffffff;
     box-shadow: 0 0 8px #ffffff;
   }
-
-  /* Bottom Controls */
-  .controls {
-    display: flex;
-    gap: 10px;
-    z-index: 5;
-  }
-
-  .ctrl-btn {
-    background: rgba(255, 255, 255, 0.08);
-    color: #d8d3ff;
-    border: 1px solid rgba(255, 255, 255, 0.16);
-    border-radius: 999px;
-    padding: 7px 14px;
-    font-size: 12px;
-    cursor: pointer;
-    transition: background 0.2s ease, transform 0.15s ease;
-  }
-
-  .ctrl-btn:hover {
-    background: rgba(94, 53, 242, 0.35);
-  }
-
-  .ctrl-btn:active {
-    transform: scale(0.96);
-  }
 </style>
 </head>
 <body>
@@ -257,11 +229,6 @@
         <div class="core-sub" id="coreSub">Tap center to show</div>
       </div>
     </div>
-  </div>
-
-  <div class="controls">
-    <button type="button" class="ctrl-btn" id="backBtn">← Back</button>
-    <button type="button" class="ctrl-btn" id="resetBtn">Reset</button>
   </div>
 
 <script>
@@ -370,8 +337,6 @@
   const coreTag = document.getElementById("coreTag");
   const coreMain = document.getElementById("coreMain");
   const coreSub = document.getElementById("coreSub");
-  const backBtn = document.getElementById("backBtn");
-  const resetBtn = document.getElementById("resetBtn");
 
   let labelElements = [];
 
@@ -422,6 +387,17 @@
 
   function setKnobAngle(deg) {
     knobOrbit.style.transform = `rotate(${deg}deg)`;
+  }
+
+  function resetCalculatorOnTap() {
+    selectedDiaIndex = 0;
+    selectedLenIndex = 2;
+    selectedGradeIndex = boltGrades.indexOf("8.8");
+    outerVisible = true;
+    outerLabels.classList.remove("absorbed");
+    initStep(1);
+    showOuterScale();
+    coreSub.textContent = "Slide to bolt size";
   }
 
   function initStep(newStep) {
@@ -490,31 +466,13 @@
     e.stopPropagation();
     triggerVibration(15);
     if (step === 4) {
-      initStep(1);
-      showOuterScale();
-      coreSub.textContent = "Slide to bolt size";
+      resetCalculatorOnTap();
       return;
     }
     showOuterScale();
     if (step === 1) coreSub.textContent = "Slide to bolt size";
     if (step === 2) coreSub.textContent = "Slide to length (mm)";
     if (step === 3) coreSub.textContent = "Slide to grade";
-  });
-
-  backBtn.addEventListener("click", () => {
-    triggerVibration(15);
-    if (step > 1) {
-      initStep(step - 1);
-      showOuterScale();
-    }
-  });
-
-  resetBtn.addEventListener("click", () => {
-    triggerVibration(20);
-    selectedDiaIndex = 0;
-    selectedLenIndex = 2;
-    selectedGradeIndex = boltGrades.indexOf("8.8");
-    initStep(1);
   });
 
   function getPointerAngle(clientX, clientY) {
