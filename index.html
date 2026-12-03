@@ -1,0 +1,564 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0, user-scalable=no">
+<title>Rotary Torque Calculator</title>
+<style>
+  * {
+    box-sizing: border-box;
+    margin: 0;
+    padding: 0;
+    user-select: none;
+    -webkit-user-select: none;
+    font-family: 'Segoe UI', system-ui, -apple-system, sans-serif;
+  }
+
+  body {
+    background: radial-gradient(circle at center, #1b2234 0%, #0d111a 100%);
+    color: #ffffff;
+    min-height: 100vh;
+    display: flex;
+    align-items: center;
+    justify-content: center;
+    overflow: hidden;
+  }
+
+  /* Main Dial Container */
+  .dial-wrapper {
+    position: relative;
+    width: 420px;
+    height: 420px;
+    display: flex;
+    align-items: center;
+    justify-content: center;
+  }
+
+  /* Outer Labels Container (Shows ALL items simultaneously) */
+  .outer-labels {
+    position: absolute;
+    inset: 0;
+    pointer-events: none;
+    opacity: 0;
+    transform: scale(0.8);
+    transition: transform 0.5s cubic-bezier(0.34, 1.35, 0.64, 1), opacity 0.35s ease;
+    z-index: 1;
+  }
+
+  .outer-labels.visible {
+    opacity: 1;
+    transform: scale(1);
+  }
+
+  .outer-labels.absorbed {
+    transform: scale(0.2);
+    opacity: 0;
+  }
+
+  .outer-label-item {
+    position: absolute;
+    left: 50%;
+    top: 50%;
+    width: 54px;
+    margin-left: -27px;
+    margin-top: -9px;
+    text-align: center;
+    font-size: 9.5px;
+    font-weight: 500;
+    color: rgba(195, 205, 235, 0.48);
+    transition: color 0.12s ease, font-size 0.12s ease, text-shadow 0.12s ease;
+    white-space: nowrap;
+  }
+
+  .outer-label-item.active {
+    color: #ffffff;
+    font-size: 13px;
+    font-weight: 800;
+    text-shadow: 0 0 14px rgba(124, 92, 255, 1), 0 0 6px #ffffff;
+    z-index: 5;
+  }
+
+  /* Main Purple/Dark Rotary Ring */
+  .rotary-ring {
+    position: relative;
+    width: 210px;
+    height: 210px;
+    border-radius: 50%;
+    background: conic-gradient(from 195deg, #5e35f2, #3b1fa8, #1a1829, #151421, #4a28d4, #5e35f2);
+    box-shadow:
+      0 18px 40px rgba(0, 0, 0, 0.65),
+      inset 0 2px 6px rgba(255, 255, 255, 0.28),
+      0 0 32px rgba(94, 53, 242, 0.35);
+    display: flex;
+    align-items: center;
+    justify-content: center;
+    cursor: grab;
+    touch-action: none;
+    z-index: 2;
+  }
+
+  .rotary-ring:active {
+    cursor: grabbing;
+  }
+
+  /* Translucent Track Ring */
+  .track-groove {
+    position: absolute;
+    width: 178px;
+    height: 178px;
+    border-radius: 50%;
+    border: 13px solid rgba(255, 255, 255, 0.08);
+    pointer-events: none;
+  }
+
+  /* Inner Dark Glowing Core */
+  .inner-core {
+    position: relative;
+    width: 142px;
+    height: 142px;
+    border-radius: 50%;
+    background: radial-gradient(circle at center, #5232e8 0%, #241b4b 48%, #13131c 82%);
+    box-shadow:
+      inset 0 4px 14px rgba(0, 0, 0, 0.75),
+      0 0 20px rgba(90, 56, 245, 0.45);
+    display: flex;
+    flex-direction: column;
+    align-items: center;
+    justify-content: center;
+    text-align: center;
+    padding: 10px;
+    z-index: 4;
+    cursor: pointer;
+    transition: transform 0.35s ease, box-shadow 0.35s ease;
+  }
+
+  .inner-core.pulse {
+    animation: corePulse 0.55s ease;
+  }
+
+  @keyframes corePulse {
+    0% { transform: scale(1); }
+    45% { transform: scale(1.08); box-shadow: 0 0 42px rgba(124, 92, 255, 0.95); }
+    100% { transform: scale(1); }
+  }
+
+  .core-tag {
+    font-size: 9.5px;
+    letter-spacing: 1.2px;
+    color: rgba(215, 210, 255, 0.78);
+    text-transform: uppercase;
+    margin-bottom: 3px;
+  }
+
+  .core-main {
+    font-size: 26px;
+    font-weight: 700;
+    color: #ffffff;
+    line-height: 1.15;
+    text-shadow: 0 2px 12px rgba(0, 0, 0, 0.5);
+  }
+
+  .core-sub {
+    font-size: 10px;
+    color: #b8afff;
+    margin-top: 5px;
+    min-height: 14px;
+  }
+
+  /* Smooth Rotatable Knob Handle */
+  .knob-orbit {
+    position: absolute;
+    inset: 0;
+    pointer-events: none;
+    z-index: 3;
+    will-change: transform;
+    transition: opacity 0.35s ease;
+  }
+
+  .knob-orbit.hidden {
+    opacity: 0;
+  }
+
+  .knob-thumb {
+    position: absolute;
+    top: 5px;
+    left: 50%;
+    transform: translateX(-50%);
+    width: 32px;
+    height: 32px;
+    border-radius: 50%;
+    background: rgba(225, 220, 255, 0.28);
+    backdrop-filter: blur(4px);
+    border: 1px solid rgba(255, 255, 255, 0.45);
+    display: flex;
+    align-items: center;
+    justify-content: center;
+    box-shadow: 0 2px 10px rgba(0, 0, 0, 0.45);
+  }
+
+  .knob-thumb::after {
+    content: "";
+    width: 12px;
+    height: 12px;
+    border-radius: 50%;
+    background: #ffffff;
+    box-shadow: 0 0 8px #ffffff;
+  }
+</style>
+</head>
+<body>
+
+  <div class="dial-wrapper">
+    <!-- All Outer Dial Labels Rendered Simultaneously -->
+    <div class="outer-labels" id="outerLabels"></div>
+
+    <!-- Rotary Ring -->
+    <div class="rotary-ring" id="rotaryRing">
+      <div class="track-groove"></div>
+
+      <!-- Sliding Knob Indicator -->
+      <div class="knob-orbit" id="knobOrbit">
+        <div class="knob-thumb"></div>
+      </div>
+
+      <!-- Inner Center Display -->
+      <div class="inner-core" id="innerCore">
+        <div class="core-tag" id="coreTag">BOLT DIA</div>
+        <div class="core-main" id="coreMain">M4</div>
+        <div class="core-sub" id="coreSub">Tap center to show</div>
+      </div>
+    </div>
+  </div>
+
+<script>
+  // All Bolt Diameters (M4 to M30)
+  const boltDiameters = [
+    "M4", "M5", "M6", "M8", "M10", "M12", "M14",
+    "M16", "M18", "M20", "M22", "M24", "M27", "M30"
+  ];
+
+  // All Standard Metric Lengths (mm)
+  const boltLengths = [
+    "6", "8", "10", "12", "16", "20", "25", "30", "35", "40",
+    "45", "50", "55", "60", "65", "70", "75", "80", "90", "100",
+    "110", "120", "130", "140", "150", "160", "180", "200", "220", "240", "260", "300"
+  ];
+
+  // All Standard Steel, Stainless Steel & Non-Ferrous Bolt Grades
+  const boltGrades = [
+    "3.6", "4.6", "4.8", "5.6", "5.8", "6.8",
+    "8.8", "9.8", "10.9", "12.9", "14.9",
+    "A2-50", "A2-70", "A2-80",
+    "A4-50", "A4-70", "A4-80",
+    "A1-50", "A1-70", "A3-70", "A5-80",
+    "C1-50", "C1-70", "C4-70",
+    "B8", "B8M", "B7", "L7", "B16",
+    "CU2", "CU3", "AL1"
+  ];
+
+  const base88ByDia = {
+    "M4":  3.0,
+    "M5":  6.0,
+    "M6":  10.5,
+    "M8":  25.0,
+    "M10": 49.0,
+    "M12": 85.0,
+    "M14": 135.0,
+    "M16": 210.0,
+    "M18": 290.0,
+    "M20": 425.0,
+    "M22": 570.0,
+    "M24": 730.0,
+    "M27": 1050.0,
+    "M30": 1450.0
+  };
+
+  const gradeFactor = {
+    "3.6":   0.38,
+    "4.6":   0.50,
+    "4.8":   0.45,
+    "5.6":   0.62,
+    "5.8":   0.56,
+    "6.8":   0.75,
+    "8.8":   1.00,
+    "9.8":   1.12,
+    "10.9":  1.42,
+    "12.9":  1.68,
+    "14.9":  1.95,
+    "A2-50": 0.52,
+    "A2-70": 0.72,
+    "A2-80": 0.92,
+    "A4-50": 0.52,
+    "A4-70": 0.72,
+    "A4-80": 0.92,
+    "A1-50": 0.50,
+    "A1-70": 0.70,
+    "A3-70": 0.72,
+    "A5-80": 0.92,
+    "C1-50": 0.52,
+    "C1-70": 0.72,
+    "C4-70": 0.72,
+    "B8":    0.55,
+    "B8M":   0.55,
+    "B7":    1.15,
+    "L7":    1.15,
+    "B16":   1.15,
+    "CU2":   0.35,
+    "CU3":   0.42,
+    "AL1":   0.28
+  };
+
+  function getTorqueNm(dia, grade) {
+    const base = base88ByDia[dia] || 10;
+    const mult = gradeFactor[grade] || 1;
+    const raw = base * mult;
+    return raw >= 100 ? Math.round(raw) : Math.round(raw * 10) / 10;
+  }
+
+  function triggerVibration(pattern) {
+    if (navigator.vibrate) {
+      navigator.vibrate(pattern);
+    }
+  }
+
+  // Step 1: Diameter (M4..M30), Step 2: Length (6..300), Step 3: Grade (3.6..AL1), Step 4: Final Torque
+  let step = 1;
+  let selectedDiaIndex = 0;
+  let selectedLenIndex = 2; // 10mm
+  let selectedGradeIndex = boltGrades.indexOf("8.8");
+  let currentAngle = 0;
+  let isDragging = false;
+  let hasMoved = false;
+  let outerVisible = false;
+  let autoSwitchTimer = null;
+  let absorbTimer = null;
+
+  const outerLabels = document.getElementById("outerLabels");
+  const rotaryRing = document.getElementById("rotaryRing");
+  const knobOrbit = document.getElementById("knobOrbit");
+  const innerCore = document.getElementById("innerCore");
+  const coreTag = document.getElementById("coreTag");
+  const coreMain = document.getElementById("coreMain");
+  const coreSub = document.getElementById("coreSub");
+
+  let labelElements = [];
+
+  function showOuterScale() {
+    outerVisible = true;
+    outerLabels.classList.remove("absorbed");
+    outerLabels.classList.add("visible");
+  }
+
+  function hideOuterScaleIntoCircle() {
+    outerLabels.classList.remove("visible");
+    outerLabels.classList.add("absorbed");
+    outerVisible = false;
+  }
+
+  // Render ALL items simultaneously around the full 360-degree outer circle
+  function renderAllOuterItems(items, activeIndex, prefix = "") {
+    outerLabels.innerHTML = "";
+    labelElements = [];
+    const total = items.length;
+    // Slightly larger radius when 32 items are displayed so every single value stays clearly readable
+    const radius = total > 20 ? 176 : 154;
+
+    items.forEach((item, index) => {
+      const angleDeg = (index * (360 / total)) - 90; // 0 deg at top (12 o'clock)
+      const angleRad = angleDeg * (Math.PI / 180);
+      const x = Math.cos(angleRad) * radius;
+      const y = Math.sin(angleRad) * radius;
+
+      const el = document.createElement("div");
+      el.className = "outer-label-item" + (index === activeIndex ? " active" : "");
+      el.textContent = prefix + item;
+      el.style.transform = `translate(${x}px, ${y}px)`;
+      outerLabels.appendChild(el);
+      labelElements.push(el);
+    });
+  }
+
+  function highlightActiveItem(activeIndex) {
+    labelElements.forEach((el, idx) => {
+      if (idx === activeIndex) {
+        el.classList.add("active");
+      } else {
+        el.classList.remove("active");
+      }
+    });
+  }
+
+  function setKnobAngle(deg) {
+    knobOrbit.style.transform = `rotate(${deg}deg)`;
+  }
+
+  function initStep(newStep) {
+    clearTimeout(autoSwitchTimer);
+    clearTimeout(absorbTimer);
+    step = newStep;
+
+    if (step === 1) {
+      knobOrbit.classList.remove("hidden");
+      const segment = 360 / boltDiameters.length;
+      currentAngle = selectedDiaIndex * segment;
+      setKnobAngle(currentAngle);
+      renderAllOuterItems(boltDiameters, selectedDiaIndex);
+      if (outerVisible) showOuterScale();
+      coreTag.textContent = "BOLT SIZE";
+      coreMain.textContent = boltDiameters[selectedDiaIndex];
+      coreSub.textContent = outerVisible ? "Slide to bolt size" : "Tap center to show";
+    } 
+    else if (step === 2) {
+      knobOrbit.classList.remove("hidden");
+      const segment = 360 / boltLengths.length;
+      currentAngle = selectedLenIndex * segment;
+      setKnobAngle(currentAngle);
+      renderAllOuterItems(boltLengths, selectedLenIndex, "x");
+      if (outerVisible) showOuterScale();
+      coreTag.textContent = "BOLT LENGTH";
+      coreMain.textContent = `${boltDiameters[selectedDiaIndex]}x${boltLengths[selectedLenIndex]}`;
+      coreSub.textContent = outerVisible ? "Slide to length (mm)" : "Tap center to show";
+    } 
+    else if (step === 3) {
+      knobOrbit.classList.remove("hidden");
+      const segment = 360 / boltGrades.length;
+      currentAngle = selectedGradeIndex * segment;
+      setKnobAngle(currentAngle);
+      renderAllOuterItems(boltGrades, selectedGradeIndex);
+      if (outerVisible) showOuterScale();
+      coreTag.textContent = `${boltDiameters[selectedDiaIndex]}x${boltLengths[selectedLenIndex]}`;
+      coreMain.textContent = boltGrades[selectedGradeIndex];
+      coreSub.textContent = outerVisible ? "Slide to grade" : "Tap center to show";
+    } 
+    else if (step === 4) {
+      knobOrbit.classList.add("hidden");
+
+      const diaVal = boltDiameters[selectedDiaIndex];
+      const lenVal = boltLengths[selectedLenIndex];
+      const gradeVal = boltGrades[selectedGradeIndex];
+      const torqueVal = getTorqueNm(diaVal, gradeVal);
+
+      coreTag.textContent = "TORQUE";
+      coreMain.textContent = `${torqueVal} Nm`;
+      coreSub.textContent = `${diaVal}x${lenVal} • Grade ${gradeVal}`;
+
+      triggerVibration([35, 45, 55]);
+
+      innerCore.classList.remove("pulse");
+      void innerCore.offsetWidth;
+      innerCore.classList.add("pulse");
+
+      absorbTimer = setTimeout(() => {
+        hideOuterScaleIntoCircle();
+      }, 1000);
+    }
+  }
+
+  innerCore.addEventListener("pointerdown", (e) => {
+    e.stopPropagation();
+    triggerVibration(15);
+    if (step === 4) {
+      initStep(1);
+      showOuterScale();
+      coreSub.textContent = "Slide to bolt size";
+      return;
+    }
+    showOuterScale();
+    if (step === 1) coreSub.textContent = "Slide to bolt size";
+    if (step === 2) coreSub.textContent = "Slide to length (mm)";
+    if (step === 3) coreSub.textContent = "Slide to grade";
+  });
+
+  function getPointerAngle(clientX, clientY) {
+    const rect = rotaryRing.getBoundingClientRect();
+    const centerX = rect.left + rect.width / 2;
+    const centerY = rect.top + rect.height / 2;
+    let angle = Math.atan2(clientY - centerY, clientX - centerX) * (180 / Math.PI) + 90;
+    if (angle < 0) angle += 360;
+    return angle;
+  }
+
+  function getItemsForCurrentStep() {
+    if (step === 1) return boltDiameters;
+    if (step === 2) return boltLengths;
+    return boltGrades;
+  }
+
+  function onPointerMove(clientX, clientY) {
+    if (!isDragging || step === 4) return;
+    hasMoved = true;
+
+    const rawAngle = getPointerAngle(clientX, clientY);
+    let delta = rawAngle - (((currentAngle % 360) + 360) % 360);
+    if (delta > 180) delta -= 360;
+    if (delta < -180) delta += 360;
+    currentAngle += delta;
+
+    setKnobAngle(currentAngle);
+
+    // Direct 1-to-1 angle mapping: whichever item the knob points to is selected
+    const items = getItemsForCurrentStep();
+    const segment = 360 / items.length;
+    const normalized = ((currentAngle % 360) + 360) % 360;
+    const pointedIndex = Math.round(normalized / segment) % items.length;
+
+    if (step === 1 && pointedIndex !== selectedDiaIndex) {
+      selectedDiaIndex = pointedIndex;
+      highlightActiveItem(selectedDiaIndex);
+      coreMain.textContent = boltDiameters[selectedDiaIndex];
+      triggerVibration(10);
+    } 
+    else if (step === 2 && pointedIndex !== selectedLenIndex) {
+      selectedLenIndex = pointedIndex;
+      highlightActiveItem(selectedLenIndex);
+      coreMain.textContent = `${boltDiameters[selectedDiaIndex]}x${boltLengths[selectedLenIndex]}`;
+      triggerVibration(10);
+    } 
+    else if (step === 3 && pointedIndex !== selectedGradeIndex) {
+      selectedGradeIndex = pointedIndex;
+      highlightActiveItem(selectedGradeIndex);
+      coreMain.textContent = boltGrades[selectedGradeIndex];
+      triggerVibration(10);
+    }
+  }
+
+  rotaryRing.addEventListener("pointerdown", (e) => {
+    if (e.target.closest("#innerCore")) return;
+    clearTimeout(autoSwitchTimer);
+    if (step === 4) return;
+
+    isDragging = true;
+    hasMoved = false;
+    rotaryRing.setPointerCapture(e.pointerId);
+    onPointerMove(e.clientX, e.clientY);
+  });
+
+  rotaryRing.addEventListener("pointermove", (e) => {
+    onPointerMove(e.clientX, e.clientY);
+  });
+
+  function finishSlide() {
+    if (!isDragging) return;
+    isDragging = false;
+    if (!hasMoved || step === 4) return;
+
+    triggerVibration(28);
+
+    autoSwitchTimer = setTimeout(() => {
+      if (step === 1) {
+        initStep(2);
+      } else if (step === 2) {
+        initStep(3);
+      } else if (step === 3) {
+        initStep(4);
+      }
+    }, 320);
+  }
+
+  rotaryRing.addEventListener("pointerup", finishSlide);
+  rotaryRing.addEventListener("pointercancel", finishSlide);
+
+  initStep(1);
+</script>
+</body>
+</html>
