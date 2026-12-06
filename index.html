@@ -4,7 +4,11 @@
 <meta charset="UTF-8">
 <meta name="viewport" content="width=device-width, initial-scale=1.0, user-scalable=no">
 <meta name="theme-color" content="#5e35f2">
-<title>Rotary Torque Calculator</title>
+<meta name="application-name" content="Torque Wheel">
+<meta name="apple-mobile-web-app-capable" content="yes">
+<meta name="apple-mobile-web-app-title" content="Torque Wheel">
+<title>Torque Wheel</title>
+<link rel="manifest" href='data:application/manifest+json,{"name":"Torque Wheel","short_name":"Torque Wheel","start_url":".","display":"standalone","background_color":"#0d111a","theme_color":"#5e35f2","icons":[{"src":"icon.png","sizes":"192x192","type":"image/png"},{"src":"icon.png","sizes":"512x512","type":"image/png"}]}'>
 <link rel="icon" type="image/png" href="icon.png">
 <link rel="apple-touch-icon" href="icon.png">
 <style>
@@ -14,92 +18,120 @@
     padding: 0;
     user-select: none;
     -webkit-user-select: none;
+    -webkit-tap-highlight-color: transparent;
+    outline: none;
     font-family: 'Segoe UI', system-ui, -apple-system, sans-serif;
   }
 
   body {
-    background: radial-gradient(circle at center, #1b2234 0%, #0d111a 100%);
+    background:
+      radial-gradient(circle at 50% 42%, #252e48 0%, #121726 56%, #090c14 100%);
     color: #ffffff;
     min-height: 100vh;
     display: flex;
     align-items: center;
     justify-content: center;
     overflow: hidden;
+    -webkit-tap-highlight-color: transparent;
+  }
+
+  /* Ambient soft glow behind dial */
+  body::before {
+    content: "";
+    position: fixed;
+    width: 380px;
+    height: 380px;
+    border-radius: 50%;
+    background: radial-gradient(circle, rgba(110, 74, 255, 0.16) 0%, rgba(110, 74, 255, 0) 70%);
+    pointer-events: none;
   }
 
   /* Main Dial Container */
   .dial-wrapper {
     position: relative;
-    width: 420px;
-    height: 420px;
-    max-width: 96vw;
-    max-height: 96vw;
+    width: 450px;
+    height: 450px;
+    max-width: 98vw;
+    max-height: 98vw;
     display: flex;
     align-items: center;
     justify-content: center;
   }
 
-  /* Outer Labels Container (Shows ALL items simultaneously) */
+  /* Outer Labels Container */
   .outer-labels {
     position: absolute;
     inset: 0;
     pointer-events: none;
     opacity: 0;
-    transform: scale(0.8);
-    transition: transform 0.5s cubic-bezier(0.34, 1.35, 0.64, 1), opacity 0.35s ease;
+    transform: scale(0.84);
+    transition: transform 0.42s cubic-bezier(0.22, 1, 0.36, 1), opacity 0.36s ease-in-out;
     z-index: 1;
   }
 
   .outer-labels.visible {
     opacity: 1;
     transform: scale(1);
+    transition: transform 0.42s cubic-bezier(0.22, 1, 0.36, 1), opacity 0.36s ease-in-out;
   }
 
   .outer-labels.absorbed {
-    transform: scale(0.2);
+    transform: scale(0.84);
     opacity: 0;
+    transition: transform 0.42s cubic-bezier(0.32, 0, 0.67, 1), opacity 0.36s ease-in-out;
   }
 
   .outer-label-item {
     position: absolute;
     left: 50%;
     top: 50%;
-    width: 54px;
-    margin-left: -27px;
+    width: 58px;
+    margin-left: -29px;
     margin-top: -9px;
     text-align: center;
-    font-size: 9.5px;
+    font-size: 10px;
     font-weight: 500;
-    color: rgba(195, 205, 235, 0.48);
-    transition: color 0.12s ease, font-size 0.12s ease, text-shadow 0.12s ease;
+    color: rgba(202, 214, 245, 0.48);
+    transition: color 0.16s ease, font-size 0.16s ease, text-shadow 0.16s ease;
     white-space: nowrap;
   }
 
   .outer-label-item.active {
     color: #ffffff;
-    font-size: 13px;
+    font-size: 13.5px;
     font-weight: 800;
     text-shadow: 0 0 14px rgba(124, 92, 255, 1), 0 0 6px #ffffff;
     z-index: 5;
   }
 
-  /* Main Purple/Dark Rotary Ring */
+  /* Slightly Larger Main Purple/Dark Rotary Ring */
   .rotary-ring {
     position: relative;
-    width: 210px;
-    height: 210px;
+    width: 244px;
+    height: 244px;
     border-radius: 50%;
-    background: conic-gradient(from 195deg, #5e35f2, #3b1fa8, #1a1829, #151421, #4a28d4, #5e35f2);
+    background: conic-gradient(from 195deg, #673df7, #3e21b0, #1b192b, #141320, #4d2cd9, #673df7);
     box-shadow:
-      0 18px 40px rgba(0, 0, 0, 0.65),
-      inset 0 2px 6px rgba(255, 255, 255, 0.28),
-      0 0 32px rgba(94, 53, 242, 0.35);
+      0 20px 44px rgba(0, 0, 0, 0.68),
+      inset 0 2px 7px rgba(255, 255, 255, 0.32),
+      inset 0 -3px 10px rgba(8, 10, 18, 0.75),
+      0 0 36px rgba(98, 58, 245, 0.34);
     display: flex;
     align-items: center;
     justify-content: center;
     cursor: grab;
     touch-action: none;
     z-index: 2;
+  }
+
+  /* Subtle outer ring highlight */
+  .rotary-ring::before {
+    content: "";
+    position: absolute;
+    inset: 2px;
+    border-radius: 50%;
+    border: 1px solid rgba(255, 255, 255, 0.12);
+    pointer-events: none;
   }
 
   .rotary-ring:active {
@@ -113,65 +145,101 @@
   /* Translucent Track Ring */
   .track-groove {
     position: absolute;
-    width: 178px;
-    height: 178px;
+    width: 204px;
+    height: 204px;
     border-radius: 50%;
-    border: 13px solid rgba(255, 255, 255, 0.08);
+    border: 14px solid rgba(255, 255, 255, 0.08);
+    box-shadow: inset 0 1px 4px rgba(0, 0, 0, 0.45);
     pointer-events: none;
   }
 
-  /* Inner Dark Glowing Core */
+  /* Slightly Larger Inner Dark Glowing Core */
   .inner-core {
     position: relative;
-    width: 142px;
-    height: 142px;
+    width: 164px;
+    height: 164px;
     border-radius: 50%;
-    background: radial-gradient(circle at center, #5232e8 0%, #241b4b 48%, #13131c 82%);
+    background:
+      radial-gradient(circle at 35% 28%, rgba(154, 128, 255, 0.28) 0%, transparent 56%),
+      radial-gradient(circle at center, #5534ec 0%, #241b4c 52%, #12121b 86%);
     box-shadow:
-      inset 0 4px 14px rgba(0, 0, 0, 0.75),
-      0 0 20px rgba(90, 56, 245, 0.45);
+      inset 0 4px 15px rgba(0, 0, 0, 0.78),
+      0 0 24px rgba(92, 58, 245, 0.46);
     display: flex;
     flex-direction: column;
     align-items: center;
     justify-content: center;
     text-align: center;
-    padding: 10px;
+    padding: 12px;
     z-index: 4;
     cursor: pointer;
-    transition: transform 0.35s ease, box-shadow 0.35s ease;
+    -webkit-tap-highlight-color: transparent;
+    transition: transform 0.38s cubic-bezier(0.22, 1, 0.36, 1), box-shadow 0.35s ease;
+  }
+
+  .inner-core::before {
+    content: "";
+    position: absolute;
+    inset: 3px;
+    border-radius: 50%;
+    border: 1px solid rgba(220, 212, 255, 0.14);
+    pointer-events: none;
+  }
+
+  .inner-core:focus,
+  .inner-core:active {
+    outline: none;
+    background-color: transparent;
+  }
+
+  .inner-core.step-shift {
+    animation: stepShift 0.38s cubic-bezier(0.22, 1, 0.36, 1);
+  }
+
+  @keyframes stepShift {
+    0% { transform: scale(0.95); opacity: 0.72; }
+    100% { transform: scale(1); opacity: 1; }
   }
 
   .inner-core.pulse {
-    animation: corePulse 0.55s ease;
+    animation: corePulse 0.52s ease;
   }
 
   @keyframes corePulse {
     0% { transform: scale(1); }
-    45% { transform: scale(1.08); box-shadow: 0 0 42px rgba(124, 92, 255, 0.95); }
+    45% { transform: scale(1.07); box-shadow: 0 0 44px rgba(124, 92, 255, 0.95); }
     100% { transform: scale(1); }
   }
 
   .core-tag {
-    font-size: 9.5px;
-    letter-spacing: 1.2px;
-    color: rgba(215, 210, 255, 0.78);
+    font-size: 10px;
+    letter-spacing: 1.3px;
+    color: rgba(218, 214, 255, 0.82);
     text-transform: uppercase;
     margin-bottom: 3px;
+    transition: opacity 0.28s ease-in-out, transform 0.3s cubic-bezier(0.22, 1, 0.36, 1);
   }
 
   .core-main {
-    font-size: 26px;
+    font-size: 28px;
     font-weight: 700;
     color: #ffffff;
     line-height: 1.15;
-    text-shadow: 0 2px 12px rgba(0, 0, 0, 0.5);
+    text-shadow: 0 2px 14px rgba(0, 0, 0, 0.55);
+    transition: opacity 0.28s ease-in-out, transform 0.3s cubic-bezier(0.22, 1, 0.36, 1);
   }
 
   .core-sub {
-    font-size: 10px;
-    color: #b8afff;
+    font-size: 10.5px;
+    color: #bfb7ff;
     margin-top: 5px;
     min-height: 14px;
+    transition: opacity 0.28s ease-in-out, transform 0.3s cubic-bezier(0.22, 1, 0.36, 1);
+  }
+
+  .core-content-fade {
+    opacity: 0;
+    transform: translateY(5px) scale(0.97);
   }
 
   /* Smooth Rotatable Knob Handle */
@@ -181,7 +249,7 @@
     pointer-events: none;
     z-index: 3;
     will-change: transform;
-    transition: opacity 0.35s ease;
+    transition: opacity 0.32s ease-in-out;
   }
 
   .knob-orbit.hidden {
@@ -193,29 +261,32 @@
     top: 5px;
     left: 50%;
     transform: translateX(-50%);
-    width: 32px;
-    height: 32px;
+    width: 34px;
+    height: 34px;
     border-radius: 50%;
-    background: rgba(225, 220, 255, 0.28);
+    background: rgba(232, 228, 255, 0.3);
     backdrop-filter: blur(4px);
-    border: 1px solid rgba(255, 255, 255, 0.45);
+    border: 1px solid rgba(255, 255, 255, 0.5);
     display: flex;
     align-items: center;
     justify-content: center;
-    box-shadow: 0 2px 10px rgba(0, 0, 0, 0.45);
+    box-shadow: 0 3px 12px rgba(0, 0, 0, 0.5);
   }
 
   .knob-thumb::after {
     content: "";
-    width: 12px;
-    height: 12px;
+    width: 13px;
+    height: 13px;
     border-radius: 50%;
     background: #ffffff;
-    box-shadow: 0 0 8px #ffffff;
+    box-shadow: 0 0 10px #ffffff;
   }
 </style>
 </head>
 <body>
+
+  <!-- Custom MP3 Tick Audio -->
+  <audio id="tickAudio" src="1.mp3" preload="auto"></audio>
 
   <div class="dial-wrapper">
     <div class="outer-labels" id="outerLabels"></div>
@@ -230,7 +301,7 @@
       <div class="inner-core" id="innerCore">
         <div class="core-tag" id="coreTag">BOLT DIA</div>
         <div class="core-main" id="coreMain">M4</div>
-        <div class="core-sub" id="coreSub">Tap center to show</div>
+        <div class="core-sub" id="coreSub">Slide to bolt size</div>
       </div>
     </div>
   </div>
@@ -317,22 +388,105 @@
     return raw >= 100 ? Math.round(raw) : Math.round(raw * 10) / 10;
   }
 
-  function triggerVibration(pattern) {
-    if (navigator.vibrate) {
-      navigator.vibrate(pattern);
+  // Reliable multi-instance audio pool + Web Audio buffer so fast rotation never goes silent
+  const AudioCtx = window.AudioContext || window.webkitAudioContext;
+  let audioCtx = null;
+  let tickBuffer = null;
+  let bufferLoading = false;
+  let lastSoundTime = 0;
+
+  const POOL_SIZE = 10;
+  const audioPool = [];
+  let poolIndex = 0;
+
+  for (let i = 0; i < POOL_SIZE; i++) {
+    const a = new Audio("1.mp3");
+    a.preload = "auto";
+    a.volume = 1.0;
+    audioPool.push(a);
+  }
+
+  function loadTickBuffer() {
+    if (!AudioCtx || tickBuffer || bufferLoading) return;
+    if (window.location.protocol === "file:") return;
+    bufferLoading = true;
+    fetch("1.mp3")
+      .then(res => res.arrayBuffer())
+      .then(arr => {
+        if (!audioCtx) audioCtx = new AudioCtx();
+        return audioCtx.decodeAudioData(arr);
+      })
+      .then(decoded => {
+        tickBuffer = decoded;
+        bufferLoading = false;
+      })
+      .catch(() => {
+        bufferLoading = false;
+      });
+  }
+
+  function unlockAudio() {
+    loadTickBuffer();
+    if (AudioCtx) {
+      if (!audioCtx) audioCtx = new AudioCtx();
+      if (audioCtx.state === "suspended") {
+        audioCtx.resume().catch(() => {});
+      }
+    }
+    const first = audioPool[0];
+    if (first && first.dataset.unlocked !== "1") {
+      first.play().then(() => {
+        first.pause();
+        first.currentTime = 0;
+        first.dataset.unlocked = "1";
+      }).catch(() => {});
     }
   }
 
-  let step = 1;
+  function playTickSound() {
+    const now = performance.now();
+    if (now - lastSoundTime < 22) return;
+    lastSoundTime = now;
+
+    if (audioCtx && tickBuffer) {
+      try {
+        if (audioCtx.state === "suspended") audioCtx.resume().catch(() => {});
+        const src = audioCtx.createBufferSource();
+        src.buffer = tickBuffer;
+        src.connect(audioCtx.destination);
+        src.start(0);
+        return;
+      } catch (_) {}
+    }
+
+    try {
+      const player = audioPool[poolIndex];
+      poolIndex = (poolIndex + 1) % POOL_SIZE;
+      player.currentTime = 0;
+      const p = player.play();
+      if (p && p.catch) p.catch(() => {});
+    } catch (_) {}
+  }
+
+  loadTickBuffer();
+
+  let step = 1; // 1 = Size, 2 = Length, 3 = Grade, 4 = Torque Result
   let selectedDiaIndex = 0;
   let selectedLenIndex = 2;
   let selectedGradeIndex = boltGrades.indexOf("8.8");
   let currentAngle = 0;
   let isDragging = false;
   let hasMoved = false;
+  let swipeBackTriggered = false;
+  let startedInOrangeBand = false;
+  let startX = 0;
+  let startY = 0;
+  let lastClientX = 0;
+  let lastClientY = 0;
   let outerVisible = false;
   let autoSwitchTimer = null;
-  let absorbTimer = null;
+  let idleHideTimer = null;
+  let stepAnimTimer = null;
 
   const outerLabels = document.getElementById("outerLabels");
   const rotaryRing = document.getElementById("rotaryRing");
@@ -344,24 +498,50 @@
 
   let labelElements = [];
 
-  function showOuterScale() {
-    outerVisible = true;
-    outerLabels.classList.remove("absorbed");
-    outerLabels.classList.add("visible");
+  function resetIdleHideTimer4s() {
+    clearTimeout(idleHideTimer);
+    if (step === 4) return;
+    idleHideTimer = setTimeout(() => {
+      hideOuterScaleIntoCircle();
+      if (step !== 4) coreSub.textContent = "Tap center to show";
+    }, 4000);
+  }
+
+  function popupOuterScale() {
+    if (step === 4) return;
+    if (!outerVisible) {
+      outerVisible = true;
+      outerLabels.classList.remove("absorbed");
+      void outerLabels.offsetWidth;
+      outerLabels.classList.add("visible");
+    }
+    resetIdleHideTimer4s();
   }
 
   function hideOuterScaleIntoCircle() {
+    clearTimeout(idleHideTimer);
     outerLabels.classList.remove("visible");
+    void outerLabels.offsetWidth;
     outerLabels.classList.add("absorbed");
     outerVisible = false;
   }
 
-  function renderAllOuterItems(items, activeIndex, prefix = "") {
+  function renderAllOuterItems(items, activeIndex, prefix = "", animateIn = false) {
+    const prevOpacity = outerLabels.style.opacity;
+    const prevTransform = outerLabels.style.transform;
+    const prevTransition = outerLabels.style.transition;
+
+    if (animateIn) {
+      outerLabels.style.transition = "none";
+      outerLabels.style.opacity = "0";
+      outerLabels.style.transform = "scale(0.88)";
+    }
+
     outerLabels.innerHTML = "";
     labelElements = [];
     const total = items.length;
-    const baseRadius = total > 20 ? 176 : 154;
-    const scaleFactor = Math.min(1, (window.innerWidth * 0.94) / 420);
+    const baseRadius = total > 20 ? 192 : 168;
+    const scaleFactor = Math.min(1, (window.innerWidth * 0.96) / 450);
     const radius = baseRadius * scaleFactor;
 
     items.forEach((item, index) => {
@@ -377,6 +557,13 @@
       outerLabels.appendChild(el);
       labelElements.push(el);
     });
+
+    if (animateIn) {
+      void outerLabels.offsetWidth;
+      outerLabels.style.transition = prevTransition || "";
+      outerLabels.style.opacity = prevOpacity || "";
+      outerLabels.style.transform = prevTransform || "";
+    }
   }
 
   function highlightActiveItem(activeIndex) {
@@ -393,58 +580,68 @@
     knobOrbit.style.transform = `rotate(${deg}deg)`;
   }
 
-  function resetCalculatorOnTap() {
+  function resetCalculator() {
     selectedDiaIndex = 0;
     selectedLenIndex = 2;
     selectedGradeIndex = boltGrades.indexOf("8.8");
-    outerVisible = true;
-    outerLabels.classList.remove("absorbed");
     initStep(1);
-    showOuterScale();
-    coreSub.textContent = "Slide to bolt size";
+    popupOuterScale();
   }
 
-  function initStep(newStep) {
+  function stepBackward() {
+    if (swipeBackTriggered || step <= 1) return;
+    swipeBackTriggered = true;
     clearTimeout(autoSwitchTimer);
-    clearTimeout(absorbTimer);
-    step = newStep;
-    rotaryRing.classList.toggle("result-ready", step === 4);
+    playTickSound();
+    if (step === 4) {
+      initStep(3);
+      popupOuterScale();
+    } else if (step === 3) {
+      initStep(2);
+      popupOuterScale();
+    } else if (step === 2) {
+      initStep(1);
+      popupOuterScale();
+    }
+  }
 
-    if (step === 1) {
+  function applyStepTextAndScale(targetStep) {
+    if (targetStep === 1) {
       knobOrbit.classList.remove("hidden");
       const segment = 360 / boltDiameters.length;
       currentAngle = selectedDiaIndex * segment;
       setKnobAngle(currentAngle);
-      renderAllOuterItems(boltDiameters, selectedDiaIndex);
-      if (outerVisible) showOuterScale();
+      renderAllOuterItems(boltDiameters, selectedDiaIndex, "", true);
       coreTag.textContent = "BOLT SIZE";
       coreMain.textContent = boltDiameters[selectedDiaIndex];
-      coreSub.textContent = outerVisible ? "Slide to bolt size" : "Tap center to show";
+      coreSub.textContent = "Slide to bolt size";
+      popupOuterScale();
     }
-    else if (step === 2) {
+    else if (targetStep === 2) {
       knobOrbit.classList.remove("hidden");
       const segment = 360 / boltLengths.length;
       currentAngle = selectedLenIndex * segment;
       setKnobAngle(currentAngle);
-      renderAllOuterItems(boltLengths, selectedLenIndex, "x");
-      if (outerVisible) showOuterScale();
+      renderAllOuterItems(boltLengths, selectedLenIndex, "x", true);
       coreTag.textContent = "BOLT LENGTH";
       coreMain.textContent = `${boltDiameters[selectedDiaIndex]}x${boltLengths[selectedLenIndex]}`;
-      coreSub.textContent = outerVisible ? "Slide to length (mm)" : "Tap center to show";
+      coreSub.textContent = "Slide length • Swipe to back";
+      popupOuterScale();
     }
-    else if (step === 3) {
+    else if (targetStep === 3) {
       knobOrbit.classList.remove("hidden");
       const segment = 360 / boltGrades.length;
       currentAngle = selectedGradeIndex * segment;
       setKnobAngle(currentAngle);
-      renderAllOuterItems(boltGrades, selectedGradeIndex);
-      if (outerVisible) showOuterScale();
+      renderAllOuterItems(boltGrades, selectedGradeIndex, "", true);
       coreTag.textContent = `${boltDiameters[selectedDiaIndex]}x${boltLengths[selectedLenIndex]}`;
       coreMain.textContent = boltGrades[selectedGradeIndex];
-      coreSub.textContent = outerVisible ? "Slide to grade" : "Tap center to show";
+      coreSub.textContent = "Slide grade • Swipe to back";
+      popupOuterScale();
     }
-    else if (step === 4) {
+    else if (targetStep === 4) {
       knobOrbit.classList.add("hidden");
+      hideOuterScaleIntoCircle();
 
       const diaVal = boltDiameters[selectedDiaIndex];
       const lenVal = boltLengths[selectedLenIndex];
@@ -453,35 +650,97 @@
 
       coreTag.textContent = "TORQUE";
       coreMain.textContent = `${torqueVal} Nm`;
-      coreSub.textContent = `${diaVal}x${lenVal} • Tap to reset`;
+      coreSub.textContent = `${diaVal}x${lenVal} • Tap center to reset`;
 
       if (navigator.clipboard && navigator.clipboard.writeText) {
         navigator.clipboard.writeText(`${torqueVal} Nm (${diaVal}x${lenVal}, Grade ${gradeVal})`).catch(() => {});
       }
 
-      triggerVibration([35, 45, 55]);
-
       innerCore.classList.remove("pulse");
       void innerCore.offsetWidth;
       innerCore.classList.add("pulse");
-
-      absorbTimer = setTimeout(() => {
-        hideOuterScaleIntoCircle();
-      }, 1000);
     }
   }
 
+  function initStep(newStep) {
+    clearTimeout(autoSwitchTimer);
+    clearTimeout(stepAnimTimer);
+    step = newStep;
+    rotaryRing.classList.toggle("result-ready", step === 4);
+
+    coreTag.classList.add("core-content-fade");
+    coreMain.classList.add("core-content-fade");
+    coreSub.classList.add("core-content-fade");
+    innerCore.classList.remove("step-shift");
+    void innerCore.offsetWidth;
+    innerCore.classList.add("step-shift");
+
+    stepAnimTimer = setTimeout(() => {
+      applyStepTextAndScale(newStep);
+      requestAnimationFrame(() => {
+        coreTag.classList.remove("core-content-fade");
+        coreMain.classList.remove("core-content-fade");
+        coreSub.classList.remove("core-content-fade");
+      });
+    }, 150);
+  }
+
+  // Unlock audio on first touch anywhere, while keeping show/hide strictly on center circle tap
+  document.addEventListener("pointerdown", () => {
+    unlockAudio();
+  }, { passive: true });
+
+  // Center circle tap toggles outer numbers show/hide (or resets on torque result)
   innerCore.addEventListener("pointerdown", (e) => {
+    e.preventDefault();
     e.stopPropagation();
-    triggerVibration(15);
+    unlockAudio();
+    const rect = innerCore.getBoundingClientRect();
+    const centerY = rect.top + rect.height / 2;
+    startedInOrangeBand = Math.abs(e.clientY - centerY) <= 22;
+    startX = e.clientX;
+    startY = e.clientY;
+    lastClientX = e.clientX;
+    lastClientY = e.clientY;
+    swipeBackTriggered = false;
+    hasMoved = false;
+
     if (step === 4) {
-      resetCalculatorOnTap();
+      resetCalculator();
       return;
     }
-    showOuterScale();
-    if (step === 1) coreSub.textContent = "Slide to bolt size";
-    if (step === 2) coreSub.textContent = "Slide to length (mm)";
-    if (step === 3) coreSub.textContent = "Slide to grade";
+
+    if (outerVisible) {
+      hideOuterScaleIntoCircle();
+      coreSub.textContent = "Tap center to show";
+    } else {
+      popupOuterScale();
+      if (step === 1) coreSub.textContent = "Slide to bolt size";
+      if (step === 2) coreSub.textContent = "Slide length • Swipe to back";
+      if (step === 3) coreSub.textContent = "Slide grade • Swipe to back";
+    }
+  });
+
+  innerCore.addEventListener("pointermove", (e) => {
+    lastClientX = e.clientX;
+    lastClientY = e.clientY;
+    if (!startedInOrangeBand || swipeBackTriggered || step <= 1 || step === 4) return;
+    const dx = e.clientX - startX;
+    const dy = e.clientY - startY;
+    if (Math.abs(dx) > 34 && Math.abs(dy) < 20) {
+      stepBackward();
+    }
+  });
+
+  innerCore.addEventListener("pointerup", (e) => {
+    if (startedInOrangeBand && !swipeBackTriggered && step > 1 && step !== 4) {
+      const dx = e.clientX - startX;
+      const dy = e.clientY - startY;
+      if (Math.abs(dx) > 34 && Math.abs(dy) < 20) {
+        stepBackward();
+      }
+    }
+    startedInOrangeBand = false;
   });
 
   function getPointerAngle(clientX, clientY) {
@@ -499,9 +758,41 @@
     return boltGrades;
   }
 
+  function isOrangeLineSwipe(startPtX, startPtY, currX, currY) {
+    if (!startedInOrangeBand) return false;
+    const rect = rotaryRing.getBoundingClientRect();
+    const centerY = rect.top + rect.height / 2;
+    const dx = currX - startPtX;
+    const dy = currY - startPtY;
+    const inBandNow = Math.abs(currY - centerY) <= 22;
+    return inBandNow && Math.abs(dx) > 34 && Math.abs(dy) < 20;
+  }
+
   function onPointerMove(clientX, clientY) {
-    if (!isDragging || step === 4) return;
-    hasMoved = true;
+    if (!isDragging) return;
+    const dx = clientX - startX;
+    const dy = clientY - startY;
+
+    if (Math.hypot(dx, dy) > 8) {
+      hasMoved = true;
+      if (step !== 4) {
+        if (!outerVisible) {
+          popupOuterScale();
+          if (step === 1) coreSub.textContent = "Slide to bolt size";
+          if (step === 2) coreSub.textContent = "Slide length • Swipe to back";
+          if (step === 3) coreSub.textContent = "Slide grade • Swipe to back";
+        } else {
+          resetIdleHideTimer4s();
+        }
+      }
+    }
+
+    if (!swipeBackTriggered && isOrangeLineSwipe(startX, startY, clientX, clientY) && step > 1 && step !== 4) {
+      stepBackward();
+      return;
+    }
+
+    if (swipeBackTriggered || step === 4) return;
 
     const rawAngle = getPointerAngle(clientX, clientY);
     let delta = rawAngle - (((currentAngle % 360) + 360) % 360);
@@ -520,47 +811,79 @@
       selectedDiaIndex = pointedIndex;
       highlightActiveItem(selectedDiaIndex);
       coreMain.textContent = boltDiameters[selectedDiaIndex];
-      triggerVibration(10);
+      playTickSound();
     }
     else if (step === 2 && pointedIndex !== selectedLenIndex) {
       selectedLenIndex = pointedIndex;
       highlightActiveItem(selectedLenIndex);
       coreMain.textContent = `${boltDiameters[selectedDiaIndex]}x${boltLengths[selectedLenIndex]}`;
-      triggerVibration(10);
+      playTickSound();
     }
     else if (step === 3 && pointedIndex !== selectedGradeIndex) {
       selectedGradeIndex = pointedIndex;
       highlightActiveItem(selectedGradeIndex);
       coreMain.textContent = boltGrades[selectedGradeIndex];
-      triggerVibration(10);
+      playTickSound();
     }
   }
 
   rotaryRing.addEventListener("pointerdown", (e) => {
     if (e.target.closest("#innerCore")) return;
+    unlockAudio();
     clearTimeout(autoSwitchTimer);
-    if (step === 4) {
-      triggerVibration(15);
-      resetCalculatorOnTap();
-      return;
-    }
+
+    const rect = rotaryRing.getBoundingClientRect();
+    const centerY = rect.top + rect.height / 2;
+    startedInOrangeBand = Math.abs(e.clientY - centerY) <= 22;
 
     isDragging = true;
     hasMoved = false;
+    swipeBackTriggered = false;
+    startX = e.clientX;
+    startY = e.clientY;
+    lastClientX = e.clientX;
+    lastClientY = e.clientY;
     rotaryRing.setPointerCapture(e.pointerId);
-    onPointerMove(e.clientX, e.clientY);
+
+    if (step !== 4) {
+      onPointerMove(e.clientX, e.clientY);
+    }
   });
 
   rotaryRing.addEventListener("pointermove", (e) => {
+    lastClientX = e.clientX;
+    lastClientY = e.clientY;
     onPointerMove(e.clientX, e.clientY);
   });
 
-  function finishSlide() {
+  function finishSlide(e) {
     if (!isDragging) return;
     isDragging = false;
-    if (!hasMoved || step === 4) return;
 
-    triggerVibration(28);
+    const endX = e && typeof e.clientX === "number" ? e.clientX : lastClientX;
+    const endY = e && typeof e.clientY === "number" ? e.clientY : lastClientY;
+
+    if (!swipeBackTriggered && isOrangeLineSwipe(startX, startY, endX, endY) && step > 1 && step !== 4) {
+      startedInOrangeBand = false;
+      stepBackward();
+      return;
+    }
+
+    startedInOrangeBand = false;
+
+    if (swipeBackTriggered) {
+      swipeBackTriggered = false;
+      return;
+    }
+
+    if (step === 4) {
+      if (!hasMoved) {
+        resetCalculator();
+      }
+      return;
+    }
+
+    if (!hasMoved) return;
 
     autoSwitchTimer = setTimeout(() => {
       if (step === 1) {
