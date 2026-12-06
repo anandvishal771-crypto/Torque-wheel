@@ -59,7 +59,7 @@ jobs:
             echo "Warning: PNG icon file not found in repository"
           fi
 
-      - name: Initialize Capacitor Android project and fix Kotlin/Icon/Name
+      - name: Initialize Capacitor Android project and fix Kotlin/Name
         run: |
           npm init -y
           npm install @capacitor/core @capacitor/cli @capacitor/android
@@ -68,7 +68,6 @@ jobs:
           npx cap sync android
           cat << 'EOF' > fix_android.js
           const fs = require("fs");
-          const path = require("path");
 
           const gradlePath = "android/app/build.gradle";
           let gradle = fs.readFileSync(gradlePath, "utf8");
@@ -94,37 +93,59 @@ jobs:
             stringsXml = stringsXml.replace(/<string name="title_activity_main">.*?<\/string>/g, "<string name=\"title_activity_main\">Torque Wheel</string>");
             fs.writeFileSync(stringsPath, stringsXml, "utf8");
           }
-
-          const iconSrc = "app_icon_source.png";
-          const resDir = "android/app/src/main/res";
-          if (fs.existsSync(iconSrc) && fs.existsSync(resDir)) {
-            const anydpiDir = path.join(resDir, "mipmap-anydpi-v26");
-            if (fs.existsSync(anydpiDir)) {
-              for (const file of fs.readdirSync(anydpiDir)) {
-                if (file.endsWith(".xml")) {
-                  fs.unlinkSync(path.join(anydpiDir, file));
-                }
-              }
-            }
-
-            const dirs = fs.readdirSync(resDir).filter(d => d.startsWith("mipmap-"));
-            for (const d of dirs) {
-              const targetDir = path.join(resDir, d);
-              for (const file of fs.readdirSync(targetDir)) {
-                if (file.endsWith(".xml")) {
-                  fs.unlinkSync(path.join(targetDir, file));
-                }
-              }
-              fs.copyFileSync(iconSrc, path.join(targetDir, "ic_launcher.png"));
-              fs.copyFileSync(iconSrc, path.join(targetDir, "ic_launcher_round.png"));
-              const fgPath = path.join(targetDir, "ic_launcher_foreground.png");
-              if (fs.existsSync(fgPath)) {
-                fs.copyFileSync(iconSrc, fgPath);
-              }
-            }
-          }
           EOF
           node fix_android.js
+
+      - name: Generate crisp mipmap icons from source image
+        run: |
+          if [ -f "app_icon_source.png" ]; then
+            python3 - << 'PYEOF'
+          import os, shutil
+
+          src = "app_icon_source.png"
+          res_dir = "android/app/src/main/res"
+          sizes = {
+              "mipmap-mdpi": 48,
+              "mipmap-hdpi": 72,
+              "mipmap-xhdpi": 96,
+              "mipmap-xxhdpi": 144,
+              "mipmap-xxxhdpi": 192,
+          }
+
+          has_pil = False
+          try:
+              from PIL import Image
+              has_pil = True
+          except Exception:
+              has_pil = False
+
+          for folder, px in sizes.items():
+              out_dir = os.path.join(res_dir, folder)
+              if not os.path.isdir(out_dir):
+                  continue
+              for fname in os.listdir(out_dir):
+                  if fname.endswith(".xml"):
+                      os.remove(os.path.join(out_dir, fname))
+
+              for target_name in ("ic_launcher.png", "ic_launcher_round.png", "ic_launcher_foreground.png"):
+                  out_path = os.path.join(out_dir, target_name)
+                  if has_pil:
+                      im = Image.open(src).convert("RGBA")
+                      side = max(im.size)
+                      square = Image.new("RGBA", (side, side), (0, 0, 0, 0))
+                      square.paste(im, ((side - im.width) // 2, (side - im.height) // 2))
+                      resized = square.resize((px, px), Image.Resampling.LANCZOS)
+                      resized.save(out_path, "PNG")
+                  else:
+                      shutil.copyfile(src, out_path)
+
+          anydpi = os.path.join(res_dir, "mipmap-anydpi-v26")
+          if os.path.isdir(anydpi):
+              for fname in os.listdir(anydpi):
+                  if fname.endswith(".xml"):
+                      os.remove(os.path.join(anydpi, fname))
+          PYEOF
+          fi
 
       - name: Build Debug APK
         run: |
