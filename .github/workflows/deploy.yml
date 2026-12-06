@@ -46,11 +46,20 @@ jobs:
           else
             echo "Warning: 1.mp3 not found in repository root"
           fi
+          ICON_FILE=""
           if [ -f "icon.png" ]; then
-            cp icon.png www/icon.png
+            ICON_FILE="icon.png"
+          else
+            ICON_FILE=$(find . -maxdepth 2 -name "*.png" | head -n 1)
+          fi
+          if [ -n "$ICON_FILE" ] && [ -f "$ICON_FILE" ]; then
+            cp "$ICON_FILE" www/icon.png
+            cp "$ICON_FILE" app_icon_source.png
+          else
+            echo "Warning: PNG icon file not found in repository"
           fi
 
-      - name: Initialize Capacitor Android project and fix Kotlin conflict
+      - name: Initialize Capacitor Android project and fix Kotlin/Icon/Name
         run: |
           npm init -y
           npm install @capacitor/core @capacitor/cli @capacitor/android
@@ -59,6 +68,8 @@ jobs:
           npx cap sync android
           cat << 'EOF' > fix_android.js
           const fs = require("fs");
+          const path = require("path");
+
           const gradlePath = "android/app/build.gradle";
           let gradle = fs.readFileSync(gradlePath, "utf8");
           const fixBlock = [
@@ -75,12 +86,28 @@ jobs:
             gradle = fixBlock + "\n" + gradle;
             fs.writeFileSync(gradlePath, gradle, "utf8");
           }
+
           const stringsPath = "android/app/src/main/res/values/strings.xml";
           if (fs.existsSync(stringsPath)) {
             let stringsXml = fs.readFileSync(stringsPath, "utf8");
             stringsXml = stringsXml.replace(/<string name="app_name">.*?<\/string>/g, "<string name=\"app_name\">Torque Wheel</string>");
             stringsXml = stringsXml.replace(/<string name="title_activity_main">.*?<\/string>/g, "<string name=\"title_activity_main\">Torque Wheel</string>");
             fs.writeFileSync(stringsPath, stringsXml, "utf8");
+          }
+
+          const iconSrc = "app_icon_source.png";
+          const resDir = "android/app/src/main/res";
+          if (fs.existsSync(iconSrc) && fs.existsSync(resDir)) {
+            const dirs = fs.readdirSync(resDir).filter(d => d.startsWith("mipmap-"));
+            for (const d of dirs) {
+              const targetDir = path.join(resDir, d);
+              fs.copyFileSync(iconSrc, path.join(targetDir, "ic_launcher.png"));
+              fs.copyFileSync(iconSrc, path.join(targetDir, "ic_launcher_round.png"));
+              const fgPath = path.join(targetDir, "ic_launcher_foreground.png");
+              if (fs.existsSync(fgPath)) {
+                fs.copyFileSync(iconSrc, fgPath);
+              }
+            }
           }
           EOF
           node fix_android.js
