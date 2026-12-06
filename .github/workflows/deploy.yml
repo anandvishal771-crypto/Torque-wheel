@@ -98,9 +98,23 @@ jobs:
           const iconSrc = "app_icon_source.png";
           const resDir = "android/app/src/main/res";
           if (fs.existsSync(iconSrc) && fs.existsSync(resDir)) {
+            const anydpiDir = path.join(resDir, "mipmap-anydpi-v26");
+            if (fs.existsSync(anydpiDir)) {
+              for (const file of fs.readdirSync(anydpiDir)) {
+                if (file.endsWith(".xml")) {
+                  fs.unlinkSync(path.join(anydpiDir, file));
+                }
+              }
+            }
+
             const dirs = fs.readdirSync(resDir).filter(d => d.startsWith("mipmap-"));
             for (const d of dirs) {
               const targetDir = path.join(resDir, d);
+              for (const file of fs.readdirSync(targetDir)) {
+                if (file.endsWith(".xml")) {
+                  fs.unlinkSync(path.join(targetDir, file));
+                }
+              }
               fs.copyFileSync(iconSrc, path.join(targetDir, "ic_launcher.png"));
               fs.copyFileSync(iconSrc, path.join(targetDir, "ic_launcher_round.png"));
               const fgPath = path.join(targetDir, "ic_launcher_foreground.png");
